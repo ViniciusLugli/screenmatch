@@ -19,7 +19,7 @@ public class ConsultaGemini {
         String prompt = "Aja como um sistema de tradução automática de legendas. Receba o texto em inglês e retorne exclusivamente a string traduzida em português, mantendo o tom de sinopse de TV.\nTexto para traduzir: " + texto;
 
         GenerateContentConfig config = GenerateContentConfig.builder()
-                .temperature(0.0F)
+                .temperature(0.5F)
                 .maxOutputTokens(512)
                 .topP(0.8F)
                 .candidateCount(1)
