@@ -9,13 +9,14 @@ import java.util.*;
 
 public class Principal {
 
-    private Scanner leitura = new Scanner(System.in);
+    private final Scanner leitura = new Scanner(System.in);
     private ConsumoApi consumo = new ConsumoApi();
     private ConverteDados conversor = new ConverteDados();
     private final String ENDERECO = "https://www.omdbapi.com/?t=";
     private final String API_KEY = "&apikey=efba391c";
     private SerieRepository serieRepository;
     private List<Serie> series = new ArrayList<>();
+    private Optional<Serie> serieBusca;
 
     public Principal(SerieRepository serieRepository) {
         this.serieRepository = serieRepository;
@@ -33,7 +34,10 @@ public class Principal {
                     5 - Buscar séries por ator
                     6 - Top 5 séries
                     7 - Buscar por categoria
-                    8 - Buscar Top 3 series por quantidade de temporada
+                    8 - Buscar series por quantidade de temporada
+                    9 - Buscar por episodio
+                    10 - Top 5 por série
+                    11 - Buscar episódios a partir de uma data
                     
                     0 - Sair
                     """;
@@ -65,7 +69,16 @@ public class Principal {
                     buscarPorCategoria();
                     break;
                 case 8:
-                    buscarTopSeriesPorTemporada();
+                    buscarSeriesPorTemporada();
+                    break;
+                case 9:
+                    buscarEpisodioPorTrecho();
+                    break;
+                case 10:
+                    topEpisodiosPorSerie();
+                    break;
+                case 11:
+                    buscarEpisodiosDepoisDeUmaData();
                     break;
                 case 0:
                     System.out.println("Saindo...");
@@ -132,14 +145,14 @@ public class Principal {
         System.out.println("Escolha uma série pelo nome: ");
         var nomeSerie = leitura.nextLine();
 
-        Optional<Serie> serieBuscada = serieRepository.findByTituloContainingIgnoreCase(nomeSerie);
+        serieBusca = serieRepository.findByTituloContainingIgnoreCase(nomeSerie);
 
-        if (serieBuscada.isEmpty()) {
+        if (serieBusca.isEmpty()) {
             System.out.println("Série não encontrada");
             return;
         }
 
-        System.out.println("Dados da série: " + serieBuscada.get());
+        System.out.println("Dados da série: " + serieBusca.get());
     }
 
     private void buscarSeriesPorAtor() {
@@ -166,14 +179,54 @@ public class Principal {
         seriesPorCategoria.forEach(System.out::println);
     }
 
-    private void buscarTopSeriesPorTemporada() {
+    private void buscarSeriesPorTemporada() {
         System.out.println("Qual a quantidade máxima de temporadas que você quer procurar?");
         Integer temporadas = leitura.nextInt();
         System.out.println("Quer ver temporadas a partir de qual nota?");
         Double avaliacao = leitura.nextDouble();
 
-        List<Serie> topSeries = serieRepository.findByTotalTemporadasLessThanEqualAndAvaliacaoGreaterThanEqual(temporadas, avaliacao);
+        List<Serie> topSeries = serieRepository.seriesPorTemporadaEAvaliacao(temporadas, avaliacao);
         topSeries.forEach(System.out::println);
+    }
 
+    private void buscarEpisodioPorTrecho() {
+        System.out.println("Qual o nome episódio para busca?");
+        var trechoEpisodio = leitura.nextLine();
+        List<Episodio> episodiosEncontrados = serieRepository.episodiosPorTrecho(trechoEpisodio);
+        episodiosEncontrados.forEach(e ->
+                System.out.printf("Série: %s Temporada %s - Episódio %s - %s\n",
+                        e.getSerie().getTitulo(), e.getTemporada(),
+                        e.getNumeroEpisodio(), e.getTitulo()));
+    }
+
+    private void topEpisodiosPorSerie() {
+        buscarSeriePorTitulo();
+
+        if (serieBusca.isEmpty()) {
+            return;
+        }
+
+        Serie serie = serieBusca.get();
+        List<Episodio> topEpisodios = serieRepository.topEpisodiosPorSerie(serie);
+        topEpisodios.forEach(e ->
+                System.out.printf("Série: %s Temporada %s - Episódio %s - %s Avaliação %s\n",
+                        e.getSerie().getTitulo(), e.getTemporada(),
+                        e.getNumeroEpisodio(), e.getTitulo(), e.getAvaliacao()));
+    }
+
+    private void buscarEpisodiosDepoisDeUmaData() {
+        buscarSeriePorTitulo();
+
+        if (serieBusca.isEmpty()) {
+            return;
+        }
+        Serie serie = serieBusca.get();
+
+        System.out.println("Digite o ano limite de lançamento");
+        var anoLancamento = leitura.nextInt();
+        leitura.nextLine();
+
+        List<Episodio> episodiosAno = serieRepository.episodiosPorSerieEAno(serie, anoLancamento);
+        episodiosAno.forEach(System.out::println);
     }
 }
